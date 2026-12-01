@@ -4,3 +4,8 @@ node_modules/
 Thumbs.db
 # Plan mentions the owner's real capital: keep it out of the public repo
 plans/
+.clasp.json
+.clasprc.json
+*.xlsx
+_db/
+*.sqlite

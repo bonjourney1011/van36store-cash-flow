@@ -9,8 +9,20 @@ Trang theo dõi dòng tiền cho việc mua bán iPhone và laptop cũ. Trang t�
 Mỗi ngày trang cho biết: hôm nay mua được máy tối đa bao nhiêu tiền, máy nào nên xả trước, chờ giá còn đáng bao nhiêu ngày, và đơn hay mối nào đang trễ.
 
 - Phương pháp đằng sau các con số: [docs/phuong-phap-kiem-soat-dong-tien.md](docs/phuong-phap-kiem-soat-dong-tien.md)
-- Chi phí: 0đ. Hệ thống gồm GitHub Pages (trang), Google Apps Script (API) và Google Sheet (dữ liệu).
-- Dữ liệu chỉ nằm trong Sheet. Repo này public nhưng **không chứa số liệu, token hay số tài khoản**.
+- Repo này public nhưng **không chứa số liệu, token hay số tài khoản**.
+
+> **Từ 01/12/2026 sổ chạy trên VPS**, không còn dùng Google Sheet:
+> - Trang quản lý: `https://van36store.com/quan-ly/`.
+> - Dữ liệu nằm trong SQLite trên VPS, mỗi đêm gửi một bản Excel sao lưu qua email.
+> - `vps-runtime/` chạy nguyên các file `apps-script/*.gs` trong Node (`node:vm`); các dịch vụ Google được thay bằng SQLite, ổ đĩa và SMTP.
+> - Lệnh quản trị (`vps-runtime/cli.mjs`):
+>   - `cai-dat`, `kiem-tra`, `tao-link`;
+>   - `nhap-xlsx`, `xuat-xlsx`, `xuat-db`;
+>   - `nap-bang-gia`, `sao-luu`, `chay-8h`, `gui-thu-email`.
+> - Xem database bằng DBeaver: `bash tools/tai-ban-sao-db-xem-dbeaver.sh`.
+> - Deploy (Docker Compose, Caddy): xem repo web `18_van36store_website/deploy/`.
+>
+> Các phần cài đặt Google Sheet và Apps Script bên dưới chỉ còn để tham khảo.
 
 ---
 
@@ -125,11 +137,30 @@ Nguyên tắc: **chỉ nhập khi tiền hoặc máy đổi chỗ.** Ngày tự 
 - **Mỗi tuần:** đối chiếu số dư, rồi xem tab "Máy & đơn". Máy nằm trên cùng là máy kẹt nhiều vốn nhất.
 - **Mỗi tháng:** xem "Tiền tháng này đi đâu" và "Nhịp quay vốn". Vốn đang thiếu hay dư so với nhịp bán? Nhóm máy nào cho lãi mỗi ngày cao nhất?
 
+## Web bán hàng van36store.com
+
+Sổ này còn là nguồn dữ liệu cho web van36store.com: đăng máy, yêu cầu của khách, gói kèm, bảng giá dịch vụ. Cách cài: [docs/cai-dat-web-ban-hang.md](docs/cai-dat-web-ban-hang.md).
+
+Khi đã cài, trang quản lý có thêm:
+
+| Khi nào | Bấm | Nhập |
+|---|---|---|
+| Máy đã sẵn sàng bán | **Nhập → Đăng máy lên web** | chọn máy, chụp hoặc chọn ảnh (ảnh đầu là bìa), giá đăng, ngoại hình. Pin, bảo hành, phụ kiện ở "Thêm chi tiết" |
+| Lưu bài xong | **Sao chép bài Facebook** / **Sao chép link** | dán lên Page. Muốn bài có số điện thoại: điền `sdt_shop` trong `Config` |
+| Có khách đặt trên web | **Máy & đơn → Khách đặt** | **Gọi**, rồi **Đã gọi** / **Giữ máy** (web ghi "Đang giữ") / **Chốt bán** (mở luôn form bán) / **Huỷ** |
+| Sửa giá, ảnh, ẩn máy | dải "Web" dưới mỗi máy tồn | **Sửa bài**, **Chia sẻ**, **Ẩn** / **Mở bán lại** |
+
+- Ảnh tự thu nhỏ trước khi tải, tải từng tấm. Rớt mạng thì tấm đó hiện **Thử lại**; còn ảnh chưa tải xong thì chưa lưu được bài.
+- Khách đặt **không** tự làm đổi gì trên web. Chỉ khi bấm "Giữ máy" thì web mới ghi "Đang giữ".
+- "Đổi giá kỳ vọng" tự dời giá trên web theo cùng mức. Muốn đặt giá web riêng thì mở "Thêm chi tiết".
+
 ## Cho người sửa code
 
 - `npm test` chạy unit test, gồm các file `.gs` thật chạy trong Node (`node:vm`, TZ Asia/Ho_Chi_Minh).
-- `npm run serve` chạy trang ở máy để xem giao diện. Muốn có dữ liệu thì cần `apiUrl` thật.
+- `npm run serve` chạy trang ở máy (cổng 4174). Trang chạy ở localhost hoặc IP mạng LAN nhận `?api=<URL /exec của bản sao Sheet>` và hiện nhãn **BẢN THỬ**; không có `?api=` thì không gọi Sheet thật. Trên GitHub Pages tham số này bị bỏ qua.
+- Các hàm thuần của trang (`facebook-caption-builder.js`, `listingPrefill`) có test trong `tests/admin-page-pure-helpers.test.mjs`.
 - Phần logic (`action-planner*`, `cashflow-metrics-engine`, `machine-liquidity-analysis`, `action-recommendation-rules`, `dashboard-payload-builder`) là hàm thuần, không gọi dịch vụ Google.
-  - Mọi thao tác trả về một plan `{ newMachines, updates, ledgerRows }`.
-  - Chỉ `sheet-repository.gs` ghi plan đó vào Sheet.
+  - Mọi thao tác trả về một plan `{ newMachines, updates, ledgerRows, rowOps }`. `rowOps` ghi các tab web (`DangBan`, `YeuCau`, `DichVu`) qua `table-row-repository.gs`.
+  - Chỉ `sheet-repository.gs` và `table-row-repository.gs` ghi plan đó vào Sheet.
+- `tests/storefront-endpoints-integration.test.mjs` chạy cả `doGet` / `doPost` / cài đặt thật trên dịch vụ Google giả lập trong bộ nhớ (`tests/apps-script-in-memory-services.mjs`).
 - Thêm cột mới thì chỉ thêm vào **cuối** danh sách header trong `domain-constants.gs`, và thêm cột ở cuối tab tương ứng.
