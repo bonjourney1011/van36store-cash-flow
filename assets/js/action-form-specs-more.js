@@ -45,7 +45,9 @@ export const MORE_ACTION_SPECS = {
     fields: [
       { name: 'ma_may', label: 'Máy', type: 'machine', required: true, source: stockPicks },
       { name: 'gia_ky_vong', label: 'Giá kỳ vọng mới', type: 'money', required: true },
-      { name: 'gia_san', label: 'Giá sàn mới (trống = giữ)', type: 'money' }
+      { name: 'gia_san', label: 'Giá sàn mới (trống = giữ)', type: 'money' },
+      { name: 'gia_niem_yet', label: 'Giá trên web (trống = tự dời theo giá kỳ vọng)', type: 'money', more: true,
+        showIf: (v, p) => Boolean(p.storefront?.stock.find((s) => s.ma_may === v.ma_may)?.listing) }
     ],
     hint: (p, v) => {
       const item = findStock(p, v.ma_may);

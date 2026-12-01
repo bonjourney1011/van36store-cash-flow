@@ -42,7 +42,26 @@
 .toggle { display: flex; align-items: center; gap: 10px; min-height: 48px; cursor: pointer; }
 .toggle input { width: 22px; height: 22px; }
 details.more { margin-top: 14px; border-top: 1px solid var(--grid); padding-top: 8px; }
-details.more summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--ink-2); font-weight: 600; }
+details.more summary {
+  cursor: pointer; min-height: 48px; display: flex; align-items: center; gap: 10px; color: var(--ink-2); font-weight: 600;
+  list-style: none; margin: 0 -10px; padding: 0 10px; border-radius: 12px;
+  transition: background-color .18s ease, color .18s ease, box-shadow .18s ease;
+}
+details.more summary::-webkit-details-marker { display: none; }
+/* Chevron: points right while closed, down once open, so it reads as "there is more below". */
+details.more summary::before {
+  content: ''; width: 9px; height: 9px; flex: none; margin-left: 2px;
+  border-right: 2.5px solid currentColor; border-bottom: 2.5px solid currentColor;
+  transform: rotate(-45deg); transition: transform .2s ease;
+}
+details.more[open] summary::before { transform: rotate(45deg) translate(-2px, -2px); }
+/* Lights up under the finger or the mouse. */
+details.more summary:hover, details.more summary:active, details.more summary:focus-visible {
+  background: var(--surface-sunk); color: var(--accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 35%, transparent), 0 0 18px -4px var(--accent);
+  outline: none;
+}
+@media (prefers-reduced-motion: reduce) { details.more summary, details.more summary::before { transition: none; } }
 .form-hint { margin: 12px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--surface-sunk); font-size: .9rem; color: var(--ink-2); }
 .form-hint:empty { display: none; }
 .form-error { margin: 12px 0 0; color: var(--critical); font-weight: 600; }

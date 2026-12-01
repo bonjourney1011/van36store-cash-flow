@@ -27,6 +27,28 @@ export const todayIso = () => {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 };
 
+/** crypto.randomUUID only exists on https / localhost; a phone testing over the LAN uses http. */
+export const newRequestId = () => (globalThis.crypto?.randomUUID
+  ? crypto.randomUUID()
+  : Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join(''));
+
+/** Clipboard API needs a secure context; fall back to a hidden textarea. Returns true when copied. */
+export async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    const area = Object.assign(document.createElement('textarea'), { value: text, readOnly: true });
+    area.style.cssText = 'position:fixed;opacity:0';
+    document.body.append(area);
+    area.select();
+    area.setSelectionRange(0, text.length);
+    const copied = document.execCommand('copy');
+    area.remove();
+    return copied;
+  }
+}
+
 /** el('p', { class: 'note', text: 'hi' }, child1, child2) */
 export function el(tag, attrs = {}, ...children) {
   const node = document.createElement(tag);

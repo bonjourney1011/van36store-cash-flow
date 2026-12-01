@@ -3,12 +3,16 @@
 import { formatShort, formatPct } from './dom-and-format-helpers.js';
 import { stockPicks, pendingPicks, creditDealers, findStock, newMachineFields, dateField, noteField } from './action-form-pickers.js';
 import { MORE_ACTION_SPECS } from './action-form-specs-more.js';
+import { STOREFRONT_SPECS } from './storefront-form-specs.js';
+import { CORRECTION_SPECS } from './correction-form-specs.js';
 
 const isDealer = (v) => v.kenh_ban === 'Mối';
 const partnerOf = (v) => (v.nguon === 'Mối' ? v.doi_tac_moi : v.doi_tac_cod);
 
 export const ACTION_SPECS = {
   ...MORE_ACTION_SPECS,
+  ...STOREFRONT_SPECS,
+  ...CORRECTION_SPECS,
   dau_ky: {
     title: 'Kiểm kê đầu kỳ', icon: '🧮', submit: 'Lưu số dư đầu kỳ',
     fields: [

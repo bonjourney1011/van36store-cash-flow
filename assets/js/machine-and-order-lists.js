@@ -1,5 +1,8 @@
-// "Máy & đơn" tab: stock sorted by capital stuck × days, money on its way, last ledger rows.
+// "Máy & đơn" tab: customers waiting (website), stock sorted by capital stuck × days, money on its way, last ledger rows.
 import { el, card, formatShort, formatSigned, formatPct, formatDayMonth } from './dom-and-format-helpers.js';
+import { customerRequestsCard, listingStrip } from './storefront-admin-lists.js';
+import { actionHistoryCard } from './action-history-card.js';
+import { editPrefill } from './correction-form-specs.js';
 
 function agingStrip(buckets) {
   return el('div', { class: 'aging' }, buckets.map((b) =>
@@ -13,7 +16,8 @@ function waitChip(item) {
     : el('span', { class: 'chip chip--warn', text: 'Hết đáng chờ giá' });
 }
 
-function stockItem(item, openAction) {
+function stockItem(item, payload, actions) {
+  const { openAction } = actions;
   const alert = item.bigOverHold || item.overAge;
   const advice = item.suggestedPrice
     ? `Gợi ý hạ về ${formatShort(item.suggestedPrice)} (đã hạ ${item.so_lan_ha_gia} lần).`
@@ -32,10 +36,12 @@ function stockItem(item, openAction) {
     el('div', { class: 'item__actions' },
       el('button', { class: 'btn btn--ghost', type: 'button', text: 'Bán / gửi', onclick: () => openAction('ban', { ma_may: item.ma_may }) }),
       el('button', { class: 'btn btn--ghost', type: 'button', text: 'Đổi giá', onclick: () => openAction('ha_gia', { ma_may: item.ma_may }) }),
-      el('button', { class: 'btn btn--ghost', type: 'button', text: 'Chi sửa', onclick: () => openAction('chi_sua', { ma_may: item.ma_may }) })));
+      el('button', { class: 'btn btn--ghost', type: 'button', text: 'Chi sửa', onclick: () => openAction('chi_sua', { ma_may: item.ma_may }) }),
+      el('button', { class: 'btn btn--ghost', type: 'button', text: 'Sửa', onclick: () => openAction('sua_may', editPrefill(payload, item.ma_may)) })),
+    listingStrip(item.ma_may, payload, actions));
 }
 
-function pendingItem(item, openAction) {
+function pendingItem(item, payload, openAction) {
   const isCod = item.trang_thai === 'Đang gửi';
   const lateText = isCod ? `${item.days} ngày chưa có tiền` : `Quá hạn ${item.overdueDays} ngày`;
   return el('article', { class: `item${item.overdue ? ' item--alert' : ''}` },
@@ -49,7 +55,8 @@ function pendingItem(item, openAction) {
       el('span', { class: 'chip', text: `Giá bán ${formatShort(item.gia_ban)}` })),
     el('div', { class: 'item__actions' },
       el('button', { class: 'btn btn--ghost', type: 'button', text: 'Tiền về', onclick: () => openAction('tien_ve', { nguon: isCod ? 'COD' : 'Mối', [isCod ? 'doi_tac_cod' : 'doi_tac_moi']: item.doi_tac, ma_may_list: [item.ma_may] }) }),
-      el('button', { class: 'btn btn--ghost', type: 'button', text: isCod ? 'Hoàn hàng' : 'Mối trả máy', onclick: () => openAction('hoan', { ma_may: item.ma_may }) })));
+      el('button', { class: 'btn btn--ghost', type: 'button', text: isCod ? 'Hoàn hàng' : 'Mối trả máy', onclick: () => openAction('hoan', { ma_may: item.ma_may }) }),
+      el('button', { class: 'btn btn--ghost', type: 'button', text: 'Sửa', onclick: () => openAction('sua_may', editPrefill(payload, item.ma_may)) })));
 }
 
 function ledgerList(rows) {
@@ -60,17 +67,21 @@ function ledgerList(rows) {
     el('b', { class: row.so_tien < 0 ? 'neg' : 'pos', text: formatSigned(row.so_tien) }))));
 }
 
-export function renderLists(container, payload, openAction) {
+/** actions = { openAction, quick, share } (see storefront-admin-lists.js). */
+export function renderLists(container, payload, actions) {
+  const { openAction } = actions;
   const dash = payload.dashboard;
-  container.replaceChildren(
+  container.replaceChildren(...[
+    customerRequestsCard(payload, actions),
     card(`Máy tồn · ${dash.stockList.length} máy · ${formatShort(dash.buckets.stock)}`,
       agingStrip(dash.stockAging),
-      dash.stockList.length ? dash.stockList.map((item) => stockItem(item, openAction)) : el('p', { class: 'muted', text: 'Không có máy tồn.' }),
+      dash.stockList.length ? dash.stockList.map((item) => stockItem(item, payload, actions)) : el('p', { class: 'muted', text: 'Không có máy tồn.' }),
       el('p', { class: 'card__hint', text: 'Xếp theo vốn × số ngày bị kẹt: máy trên cùng nên xử lý trước.' })),
     card(`Chờ thu · ${dash.pendingList.length} máy · ${formatShort(dash.buckets.receivable)}`,
       agingStrip(dash.pendingAging),
-      dash.pendingList.length ? dash.pendingList.map((item) => pendingItem(item, openAction)) : el('p', { class: 'muted', text: 'Không có đơn chờ tiền.' })),
+      dash.pendingList.length ? dash.pendingList.map((item) => pendingItem(item, payload, openAction)) : el('p', { class: 'muted', text: 'Không có đơn chờ tiền.' })),
+    actionHistoryCard(payload, actions.quick),
     card('Vừa nhập gần đây', ledgerList(payload.recentLedger),
       el('p', { class: 'card__hint', text: 'Nhập nhầm? Sửa thẳng trong Google Sheet (tab May / SoTien), rồi đối chiếu số dư.' }))
-  );
+  ].filter(Boolean));
 }

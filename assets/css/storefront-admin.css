@@ -1,0 +1,37 @@
+/* Storefront parts of the owner's page: photo field, web status under each machine, share box. */
+.photo-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.photo-tile {
+  position: relative; aspect-ratio: 1; border-radius: 12px; overflow: hidden;
+  border: 1px solid var(--border); background: var(--surface-sunk); display: grid; place-items: center;
+}
+.photo-tile img { width: 100%; height: 100%; object-fit: cover; }
+.photo-tile__blank { font-size: 1.6rem; opacity: .5; }
+.photo-tile--error { border-color: var(--critical); }
+.photo-tile__cover {
+  position: absolute; top: 6px; left: 6px; padding: 2px 8px; border-radius: 999px;
+  background: var(--accent); color: var(--accent-ink); font-size: .72rem; font-weight: 700;
+}
+.photo-tile__status {
+  position: absolute; inset: auto 0 48px 0; padding: 4px 6px; text-align: center; font-size: .72rem;
+  background: rgba(0, 0, 0, .62); color: #fff;
+}
+.photo-tile__actions { position: absolute; inset: auto 4px 4px 4px; display: flex; gap: 8px; justify-content: space-between; }
+.photo-tile__actions button:last-child { margin-left: auto; }
+.photo-tile__actions button {
+  min-height: 40px; min-width: 44px; padding: 0 8px; border: 0; border-radius: 10px; cursor: pointer;
+  background: rgba(0, 0, 0, .62); color: #fff; font-size: .78rem; font-weight: 700;
+}
+.photo-tile--add { cursor: pointer; border-style: dashed; gap: 2px; align-content: center; color: var(--ink-2); }
+.photo-tile--add span { font-size: 1.8rem; line-height: 1; }
+.photo-tile--add small { font-size: .78rem; }
+/* Visually hidden but not display:none: some in-app browsers (Zalo, Facebook) ignore taps on a hidden input's label. */
+.photo-picker { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+
+.web-strip { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--grid); }
+.item--done { opacity: .6; }
+a.btn { display: grid; place-items: center; text-decoration: none; }
+
+.share-caption {
+  width: 100%; margin-top: 12px; padding: 12px; border-radius: 12px; border: 1px solid var(--border);
+  background: var(--surface-sunk); color: var(--ink); font: inherit; font-size: .95rem; resize: vertical;
+}

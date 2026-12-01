@@ -1,11 +1,13 @@
 import { SITE_CONFIG } from './site-config.js';
 
-// Generous: a cold Apps Script start + lock wait + sheet writes can take 20 s+.
+// Generous: a slow 4G link uploading a photo can take a while.
 const TIMEOUT_MS = 45000;
 const TOKEN_KEY = 'dong_tien_token';
 const NETWORK_ERROR = 'Mạng chập chờn hoặc hệ thống đang bận. Thử lại nhé.';
 
-export const isApiConfigured = () => /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(SITE_CONFIG.apiUrl);
+// The page is served by the shop service at /quan-ly/ and calls /quan-ly/api on the same server.
+const API_URL = new URL(SITE_CONFIG.apiUrl, window.location.href).href;
+export const isApiConfigured = () => Boolean(SITE_CONFIG.apiUrl);
 
 /**
  * The private link is ".../#t=<token>". First visit stores the token on this phone and wipes it
@@ -38,7 +40,7 @@ export async function callApi(action, data, requestId) {
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   const body = { t: token, action, data, requestId };
   try {
-    const response = await fetch(SITE_CONFIG.apiUrl, {
+    const response = await fetch(API_URL, {
       method: 'POST', body: JSON.stringify(body), signal: controller.signal, redirect: 'follow'
     });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);

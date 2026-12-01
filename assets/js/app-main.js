@@ -1,10 +1,11 @@
 // Entry point: token gate, tab switching, load/refresh, and the submit → re-render loop.
-import { el } from './dom-and-format-helpers.js';
+import { el, newRequestId } from './dom-and-format-helpers.js';
 import { isApiConfigured, captureToken, forgetToken, setToken, callApi } from './api-client-with-token.js';
 import { renderOverview } from './overview-renderers.js';
 import { renderLists } from './machine-and-order-lists.js';
 import { renderInputTab, specFor } from './input-tab-renderer.js';
 import { openActionForm } from './action-form-controller.js';
+import { renderSharePanel } from './listing-share-panel.js';
 
 const views = {
   overview: document.getElementById('view-overview'),
@@ -49,20 +50,42 @@ function openAction(action, prefill) {
       if (result.ok && spec.repeatWith) {
         openAction(action, Object.fromEntries(spec.repeatWith.filter((key) => data[key] != null).map((key) => [key, data[key]])));
       }
+      if (result.ok && spec.share) share(data.ma_may);
       return result;
     },
-    onClose: () => formHost.replaceChildren()
+    onClose: () => formHost.replaceChildren(),
+    onReopen: (nextPrefill) => openAction(action, nextPrefill)
   });
 }
 
-function renderAll() {
+/** Facebook post + link of a listed machine, shown where forms open. */
+function share(code) {
+  const panel = renderSharePanel(payload, code, { toast, onClose: () => formHost.replaceChildren() });
+  if (!panel) return;
+  selectTab('input');
+  formHost.replaceChildren(panel);
+  panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+/** One-tap actions from the lists (call a customer back, hide a listing): the page stays on the lists tab. */
+async function quick(action, data) {
+  const result = await submitAction(action, data, newRequestId(), 'lists');
+  if (!result.ok) toast(result.error, true);
+  return result;
+}
+
+/**
+ * keepForm: a refresh or a one-tap action from the lists leaves a half-filled form (and its uploaded
+ * photos) where it is. Saving a form rebuilds everything.
+ */
+function renderAll(keepForm = false) {
   gate.hidden = true;
   tabbar.hidden = false;
   const [y, m, d] = payload.dashboard.today.split('-');
   dateLabel.textContent = `${d}/${m}/${y}`;
   renderOverview(views.overview, payload);
-  renderLists(views.lists, payload, openAction);
-  formHost = renderInputTab(views.input, payload, openAction);
+  renderLists(views.lists, payload, { openAction, quick, share });
+  if (!(keepForm && formHost?.querySelector('form'))) formHost = renderInputTab(views.input, payload, openAction);
 }
 
 function handleFailure(result) {
@@ -85,11 +108,11 @@ async function load() {
   }
   payload = result;
   const current = Object.keys(views).find((key) => !views[key].hidden) || 'overview';
-  renderAll();
+  renderAll(true);
   selectTab(current);
 }
 
-async function submitAction(action, data, requestId) {
+async function submitAction(action, data, requestId, stayOn = 'input') {
   const result = await callApi(action, data, requestId);
   if (!result.ok) {
     handleFailure(result);
@@ -98,8 +121,8 @@ async function submitAction(action, data, requestId) {
   toast(result.message || 'Đã lưu.');
   if (result.dashboard) {
     payload = result;
-    renderAll();
-    selectTab('input');
+    renderAll(stayOn !== 'input');
+    selectTab(stayOn);
   } else {
     await load();
   }
@@ -113,7 +136,7 @@ function init() {
   });
   document.getElementById('refresh').addEventListener('click', () => { toast('Đang tải lại…'); load(); });
   if (!isApiConfigured()) {
-    showGate('Chưa kết nối Google Sheet', 'Điền apiUrl trong assets/js/site-config.js (xem README, bước 2).');
+    showGate('Chưa kết nối', 'Điền apiUrl trong assets/js/site-config.js.');
     return;
   }
   const token = captureToken();
