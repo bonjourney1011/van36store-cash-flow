@@ -1,0 +1,9 @@
+# Only what the shop service image needs.
+*
+!package.json
+!package-lock.json
+!apps-script/**
+!vps-runtime/**
+!index.html
+!assets/**
+!data/**

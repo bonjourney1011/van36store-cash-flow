@@ -1,0 +1,18 @@
+{
+  "_ghi_chu": "Bảng giá dịch vụ hiện trên van36store.com/#dich-vu. Mỗi nhóm là một tab trên web. Giá đã gồm công (đồng). Sửa file này rồi chạy: cli.mjs nap-bang-gia /app/data/bang-gia-dich-vu.json. Gói kèm khi mua máy (nhóm 'Gói kèm') không nằm ở đây và không bị đổi.",
+  "dich_vu": [
+    { "nhom": "Thay pin", "dong_may": "iPhone 11", "thoi_gian": "30 phút", "gia": 650000, "bao_hanh": "6 tháng" },
+    { "nhom": "Thay pin", "dong_may": "iPhone 12", "thoi_gian": "30 phút", "gia": 750000, "bao_hanh": "6 tháng" },
+    { "nhom": "Thay pin", "dong_may": "iPhone 13", "thoi_gian": "30 phút", "gia": 850000, "bao_hanh": "6 tháng" },
+    { "nhom": "Thay pin", "dong_may": "iPhone 14", "thoi_gian": "45 phút", "gia": 950000, "bao_hanh": "6 tháng" },
+    { "nhom": "Thay màn", "dong_may": "iPhone 11", "thoi_gian": "45 phút", "gia": 1200000, "bao_hanh": "3 tháng" },
+    { "nhom": "Thay màn", "dong_may": "iPhone 12", "thoi_gian": "45 phút", "gia": 1900000, "bao_hanh": "3 tháng" },
+    { "nhom": "Thay màn", "dong_may": "iPhone 13", "thoi_gian": "45 phút", "gia": 2400000, "bao_hanh": "3 tháng" },
+    { "nhom": "Thay màn", "dong_may": "iPhone 14", "thoi_gian": "60 phút", "gia": 2900000, "bao_hanh": "3 tháng" },
+    { "nhom": "Dán cường lực", "dong_may": "iPhone 11 đến 14", "thoi_gian": "10 phút", "gia": 80000, "bao_hanh": "Đổi miếng nếu bong trong 7 ngày" },
+    { "nhom": "Dán cường lực", "dong_may": "Cường lực chống nhìn trộm", "thoi_gian": "10 phút", "gia": 150000, "bao_hanh": "Đổi miếng nếu bong trong 7 ngày" },
+    { "nhom": "Giao sạc tận nhà", "dong_may": "Củ sạc 20W và cáp", "thoi_gian": "Trong ngày", "gia": 290000, "bao_hanh": "6 tháng" },
+    { "nhom": "Giao sạc tận nhà", "dong_may": "Cáp sạc nhanh 1m", "thoi_gian": "Trong ngày", "gia": 120000, "bao_hanh": "6 tháng" },
+    { "nhom": "Giao sạc tận nhà", "dong_may": "Sạc MacBook 30W", "thoi_gian": "Trong ngày", "gia": 590000, "bao_hanh": "6 tháng" }
+  ]
+}
