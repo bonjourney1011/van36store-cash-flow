@@ -135,6 +135,8 @@ function computeDashboard(machines, ledger, snapshots, config, today) {
 function daysSinceLast(ledger, types, today) {
   var last = null;
   ledger.forEach(function (row) {
+    // An undone reconcile is not a reconcile.
+    if (isReversalRow(row)) return;
     if (types.indexOf(row.loai) !== -1 && isValidDate(row.ngay) && (!last || row.ngay > last)) last = row.ngay;
   });
   return last ? daysBetween(last, today) : null;

@@ -16,8 +16,10 @@ function distinctRecent(values, limit) {
   return result;
 }
 
-function buildDashboardPayload(state, today) {
+function buildDashboardPayload(state, today, now) {
   var config = state.config;
+  // Absent until setupStorefront() has created the DangBan / YeuCau tabs.
+  var storefront = state.listings ? buildStorefrontAdminPayload(state, today, now || today) : null;
   var dash = computeDashboard(state.machines, state.ledger, state.snapshots, config, today);
   var trend = state.snapshots.slice(-TREND_POINTS).map(function (s) {
     return { ngay: formatIsoDate(s.ngay), tien: toNumberOrZero(s.tien), cho_thu: toNumberOrZero(s.cho_thu), may_ton: toNumberOrZero(s.may_ton) };
@@ -27,7 +29,10 @@ function buildDashboardPayload(state, today) {
   return {
     ok: true,
     dashboard: dash,
-    recommendations: buildRecommendations(dash, config),
+    recommendations: buildRecommendations(dash, config, storefront ? buildStorefrontRecommendations(storefront) : []),
+    storefront: storefront,
+    history: state.actions ? buildActionHistory(state.actions) : null,
+    editable: buildEditableMachines(state.machines, today),
     sold: state.machines.filter(function (m) {
       return m.trang_thai === STATUS.done && isValidDate(m.ngay_tien_ve) && daysBetween(m.ngay_tien_ve, today) <= SOLD_PICKER_DAYS;
     }).map(function (m) {

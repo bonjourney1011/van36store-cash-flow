@@ -11,6 +11,11 @@ function onOpen() {
     .addItem('🔑 Tạo link mới cho anh (link cũ hết hiệu lực)', 'createOwnerLink')
     .addItem('⏰ Bật nhắc 8h sáng hằng ngày', 'installDailyTrigger')
     .addItem('📨 Chạy kiểm tra + gửi email ngay', 'runDailyRoutineWithToast')
+    .addSeparator()
+    .addItem('🛒 Cài web bán hàng (chạy 1 lần)', 'setupStorefrontFromMenu')
+    .addItem('🧪 Kiểm tra cài đặt web bán hàng', 'verifyInstallFromMenu')
+    .addItem('🗝 Khoá cho VPS lấy dữ liệu web', 'showBuildKey')
+    .addItem('♻️ Đổi khoá VPS (khoá cũ hết hiệu lực)', 'rotateBuildKeyFromMenu')
     .addToUi();
 }
 
@@ -49,7 +54,8 @@ function runDailyRoutine() {
   var state = readState();
   var dash = computeDashboard(state.machines, state.ledger, state.snapshots, state.config, today);
   writeSnapshot(today, dash.buckets);
-  var recs = buildRecommendations(dash, state.config).filter(function (rec) { return rec.level !== 'xanh'; });
+  var storefrontRecs = state.listings ? buildStorefrontRecommendations(buildStorefrontAdminPayload(state, today, new Date())) : [];
+  var recs = buildRecommendations(dash, state.config, storefrontRecs).filter(function (rec) { return rec.level !== 'xanh'; });
   if (!recs.length) return false;
   try {
     var to = PropertiesService.getScriptProperties().getProperty('NOTIFY_EMAIL') || Session.getEffectiveUser().getEmail();

@@ -1,7 +1,8 @@
 /**
  * Every owner action (buy, sell, money in...) is planned by a pure function that returns
- * { newMachines, updates, ledgerRows } without touching the Sheet, so the logic is testable in Node.
- * ctx = { machines, ledger, config, today, now, newCode }.
+ * { newMachines, updates, ledgerRows, rowOps } without touching the Sheet, so the logic is testable in Node.
+ * rowOps = [{ table, key, values }] write to the storefront tabs (see storefront-constants.gs).
+ * ctx = { machines, ledger, config, today, now, newCode, listings, requests, actions }.
  */
 var ACTION_PLANNERS = {
   dau_ky: function (data, ctx) { return planOpeningBalance(data, ctx); },
@@ -14,7 +15,12 @@ var ACTION_PLANNERS = {
   ha_gia: function (data, ctx) { return planReprice(data, ctx); },
   bao_hanh: function (data, ctx) { return planWarranty(data, ctx); },
   thu_chi: function (data, ctx) { return planOtherFlow(data, ctx); },
-  doi_chieu: function (data, ctx) { return planReconcile(data, ctx); }
+  doi_chieu: function (data, ctx) { return planReconcile(data, ctx); },
+  dang_may: function (data, ctx) { return planPostListing(data, ctx); },
+  trang_thai_dang: function (data, ctx) { return planListingStatus(data, ctx); },
+  xu_ly_yeu_cau: function (data, ctx) { return planHandleRequest(data, ctx); },
+  sua_may: function (data, ctx) { return planEditMachine(data, ctx); },
+  huy_thao_tac: function (data, ctx) { return planUndoAction(data, ctx); }
 };
 
 /** Actions that create a machine need a fresh code allocated before planning. */
@@ -27,7 +33,7 @@ function planAction(action, data, ctx) {
   if (action !== 'dau_ky' && !hasOpening) return { ok: false, error: 'Nhập "Kiểm kê đầu kỳ" trước, rồi mới nhập các thao tác khác.' };
   try {
     var result = ACTION_PLANNERS[action](data || {}, ctx);
-    return { ok: true, message: result.message, plan: result.plan };
+    return { ok: true, message: result.message, plan: result.plan, slug: result.slug };
   } catch (err) {
     if (err && err.userError) return { ok: false, error: err.userError };
     throw err;
@@ -39,7 +45,7 @@ function fail(message) {
 }
 
 function emptyPlan() {
-  return { newMachines: [], updates: [], ledgerRows: [] };
+  return { newMachines: [], updates: [], ledgerRows: [], rowOps: [] };
 }
 
 var MAX_PRICE = 500000000;

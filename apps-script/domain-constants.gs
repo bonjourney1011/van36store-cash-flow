@@ -21,7 +21,8 @@ var MACHINE_MONEY_FIELDS = ['gia_mua', 'chi_phi_them', 'gia_ky_vong', 'gia_san',
 var SALE_FIELDS = ['kenh_ban', 'doi_tac', 'ma_van_don', 'ngay_ban', 'gia_ban', 'tien_coc', 'da_thu',
   'phi_ship', 'han_tra', 'ngay_tien_ve'];
 
-var STATUS = { stock: 'Tồn', shipping: 'Đang gửi', credit: 'Nợ mối', done: 'Đã thu' };
+// cancelled: a machine entered by mistake and undone ("Huỷ thao tác"). Kept for the trail, ignored by every number.
+var STATUS = { stock: 'Tồn', shipping: 'Đang gửi', credit: 'Nợ mối', done: 'Đã thu', cancelled: 'Đã huỷ' };
 var CHANNEL = { cod: 'COD', store: 'Tại chỗ', dealer: 'Mối' };
 
 var LEDGER = {
@@ -51,7 +52,10 @@ var CONFIG_DEFAULTS = {
   ton_kho_toi_da_pct: 0.75,
   doi_chieu_moi_ngay: 7,
   hang_van_chuyen: 'GHTK, Viettel Post, J&T, GHN',
-  site_url: ''
+  site_url: '',
+  thang_ngoai_hinh: 'Như mới, Đẹp, Trầy nhẹ, Xước cấn',
+  web_url: 'https://van36store.com/',
+  sdt_shop: ''
 };
 
 /** Config tab values over defaults; numbers stay numbers even if typed as text. */

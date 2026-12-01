@@ -6,25 +6,57 @@
 var REQUEST_REPLAY_SECONDS = 21600;
 var BUSY_MESSAGE = 'Hệ thống đang bận, thử lại sau ít phút nhé.';
 
-/** No data on GET: opening the /exec URL in a browser only confirms the deployment works. */
-function doGet() {
+/**
+ * Plain GET only confirms the deployment works. ?view=catalog|photo&k=<BUILD_KEY> serves the VPS that
+ * builds the website (catalog-build-endpoints.gs); nothing private is reachable on GET.
+ */
+function doGet(e) {
   return respondJson_(function () {
+    var params = (e && e.parameter) || {};
+    if (params.view) return handleBuildView_(params);
     return { ok: true, service: 'dong-tien-may-cu' };
   });
 }
 
-/** Body (text/plain JSON): { t: token, action: 'dashboard' | <planner name>, data: {...}, requestId } */
+/**
+ * Body (text/plain JSON):
+ * - customers: { kind: 'public', data: {...} } -> public-request-handler.gs (checked BEFORE the token);
+ * - owner: { t: token, action: 'dashboard' | 'tai_anh' | 'xem_anh' | <planner name>, data: {...}, requestId }.
+ */
 function doPost(e) {
   return respondJson_(function () {
-    var payload = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    var raw = (e && e.postData && e.postData.contents) || '{}';
+    var payload = JSON.parse(raw);
     if (!payload || typeof payload !== 'object') return { ok: false, error: 'Dữ liệu không hợp lệ.' };
+    if (payload.kind === 'public') return handlePublicRequest_(payload, raw.length);
     var auth = checkAccessToken_(payload.t);
     if (!auth.ok) return auth;
 
     var action = cleanText(payload.action, 20);
-    if (action === 'dashboard') return buildDashboardPayload(readState(), startOfDay(new Date()));
+    var now = new Date();
+    if (action === 'dashboard') return buildDashboardPayload(readState(), startOfDay(now), now);
+    if (action === 'tai_anh') return uploadListingPhoto_(payload.data, now);
+    if (action === 'xem_anh') return viewListingPhoto_(payload.data);
     return runAction_(action, payload);
   });
+}
+
+/** One photo per call, so a weak 4G link only retries the photo that failed. Returns { ok, id }. */
+function uploadListingPhoto_(data, now) {
+  try {
+    return { ok: true, id: savePhoto_(readPhotoPayload(data), now) };
+  } catch (err) {
+    if (err && err.userError) return { ok: false, error: err.userError };
+    throw err;
+  }
+}
+
+/** The owner's page shows saved photos again when editing a listing. Only files in the photo folder. */
+function viewListingPhoto_(data) {
+  var id = String((data && data.id) || '');
+  if (!DRIVE_ID_PATTERN.test(id)) return { ok: false, error: 'Mã ảnh không hợp lệ.' };
+  var photo = readPhotoForBuild_(id);
+  return photo ? { ok: true, id: id, mime: photo.mime, base64: photo.base64 } : { ok: false, error: 'Không tìm thấy ảnh.' };
 }
 
 function runAction_(action, payload) {
@@ -43,10 +75,14 @@ function runAction_(action, payload) {
     var createsMachine = ACTIONS_CREATING_MACHINE.indexOf(action) !== -1;
     var ctx = {
       machines: state.machines, ledger: state.ledger, config: state.config,
+      listings: state.listings, requests: state.requests, services: state.services, actions: state.actions,
       today: today, now: now, newCode: createsMachine ? peekNextMachineCode(state.machines) : ''
     };
     var result = planAction(action, payload.data, ctx);
     if (!result.ok) return result;
+    // Cash-book actions are logged with their "before" state, so a mistake can be undone (action-history-log.gs).
+    var logOp = buildActionLogOp(action, result, ctx);
+    if (logOp) result.plan.rowOps.push(logOp);
 
     applyPlan(result.plan, state.machines, now);
     if (createsMachine) commitMachineCode(ctx.newCode);
@@ -54,8 +90,9 @@ function runAction_(action, payload) {
     // The full dashboard is too big for the cache; a replayed request just tells the page to reload.
     if (requestId) cache.put('req_' + requestId, JSON.stringify({ ok: true, message: result.message, replayed: true }), REQUEST_REPLAY_SECONDS);
 
-    var response = buildDashboardPayload(readState(), today);
+    var response = buildDashboardPayload(readState(), today, now);
     response.message = result.message;
+    if (result.slug) response.slug = result.slug;
     return response;
   } finally {
     lock.releaseLock();

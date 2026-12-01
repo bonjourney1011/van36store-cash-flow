@@ -16,7 +16,7 @@ function priceAdvice(item) {
   return 'đặt giá sàn và chào mối';
 }
 
-function buildRecommendations(dash, config) {
+function buildRecommendations(dash, config, extraRecs) {
   var recs = [];
   var add = function (level, title, detail) { recs.push({ level: level, title: title, detail: detail }); };
   var k = dash.kpis;
@@ -83,6 +83,7 @@ function buildRecommendations(dash, config) {
     add('xanh', 'Dòng tiền ổn', 'Hôm nay mua được tối đa ' + formatShortVnd(k.maxBuyToday) + '.' +
       (best ? ' Nhóm quay vốn tốt nhất: ' + best.nhom + '.' : ''));
   }
+  (extraRecs || []).forEach(function (rec) { recs.push(rec); });
   return recs.sort(function (x, y) { return LEVEL_ORDER[x.level] - LEVEL_ORDER[y.level]; }).slice(0, MAX_RECOMMENDATIONS);
 }
 

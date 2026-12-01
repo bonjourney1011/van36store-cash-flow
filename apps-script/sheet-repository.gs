@@ -4,6 +4,8 @@
  */
 // Kept as text so Sheets never drops a leading 0 or turns a code into a number/date.
 var FORCED_TEXT_FIELDS = ['imei5', 'ma_van_don'];
+// Spare rows added at once when a tab is full, so most appends never need to grow it.
+var GROW_ROWS_STEP = 500;
 
 function getSheet_(name) {
   var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(name);
@@ -33,6 +35,19 @@ function objectToRow_(headers, item) {
     if (FORCED_TEXT_FIELDS.indexOf(header) !== -1 && value !== '') return "'" + String(value);
     return sanitizeCell(value);
   });
+}
+
+/**
+ * Writes items below the last row. getRange past the sheet's last row throws (a new tab has 1,000 rows),
+ * so the tab grows first; inserted rows copy the formatting of the row above.
+ */
+function appendObjects_(sheet, headers, items) {
+  if (!items.length) return;
+  var start = sheet.getLastRow() + 1;
+  var missing = start + items.length - 1 - sheet.getMaxRows();
+  if (missing > 0) sheet.insertRowsAfter(sheet.getMaxRows(), missing + GROW_ROWS_STEP);
+  sheet.getRange(start, 1, items.length, headers.length)
+    .setValues(items.map(function (item) { return objectToRow_(headers, item); }));
 }
 
 /** Config tab: column A = key, column B = value, merged over CONFIG_DEFAULTS. */
@@ -68,8 +83,10 @@ function readSnapshots() {
     .filter(function (row) { return isValidDate(row.ngay); });
 }
 
+/** Storefront tabs (listings, requests, services) are added once setupStorefront() has run. */
 function readState() {
-  return { config: readConfig(), machines: readMachines(), ledger: readLedger(), snapshots: readSnapshots() };
+  var state = { config: readConfig(), machines: readMachines(), ledger: readLedger(), snapshots: readSnapshots() };
+  return Object.assign(state, readStorefrontState_());
 }
 
 /** Stored counter, so deleting a test row never makes a machine code repeat. Call inside the lock. */
@@ -91,11 +108,8 @@ function commitMachineCode(code) {
  * book is still right and the weekly reconcile shows nothing missing.
  */
 function applyPlan(plan, machines, now) {
-  if (plan.ledgerRows.length) {
-    var ledgerSheet = getSheet_(SHEET_NAMES.ledger);
-    ledgerSheet.getRange(ledgerSheet.getLastRow() + 1, 1, plan.ledgerRows.length, LEDGER_HEADERS.length)
-      .setValues(plan.ledgerRows.map(function (row) { return objectToRow_(LEDGER_HEADERS, row); }));
-  }
+  var rowOps = plan.rowOps || [];
+  appendObjects_(getSheet_(SHEET_NAMES.ledger), LEDGER_HEADERS, plan.ledgerRows);
   var machineSheet = getSheet_(SHEET_NAMES.machines);
   plan.newMachines.forEach(function (machine) {
     machine.cap_nhat_luc = now;
@@ -106,6 +120,7 @@ function applyPlan(plan, machines, now) {
     var merged = Object.assign({}, current, update.changes, { cap_nhat_luc: now });
     machineSheet.getRange(current._row, 1, 1, MACHINE_HEADERS.length).setValues([objectToRow_(MACHINE_HEADERS, merged)]);
   });
+  if (rowOps.length) applyRowOps_(rowOps, now);
 }
 
 /** One snapshot per day: a second run on the same day overwrites it. */

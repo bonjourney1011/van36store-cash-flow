@@ -19,7 +19,10 @@ var CONFIG_NOTES = {
   ton_kho_toi_da_pct: 'Tiền nằm trong máy tồn vượt tỷ lệ vốn chủ này sẽ bị nhắc.',
   doi_chieu_moi_ngay: 'Nhắc đối chiếu số dư sau số ngày này.',
   hang_van_chuyen: 'Các hãng vận chuyển hiện trong form, cách nhau dấu phẩy.',
-  site_url: 'Link trang GitHub Pages, VD https://ten.github.io/dong-tien-may-cu/ (để tạo link riêng cho anh).'
+  site_url: 'Link trang GitHub Pages, VD https://ten.github.io/dong-tien-may-cu/ (để tạo link riêng cho anh).',
+  thang_ngoai_hinh: 'Các mức ngoại hình hiện trong form Đăng máy, từ đẹp nhất đến xấu nhất, cách nhau dấu phẩy.',
+  web_url: 'Link web bán hàng cho khách xem, VD https://van36store.com/ (để tạo link từng máy).',
+  sdt_shop: 'Số điện thoại / Zalo của shop, in cuối bài đăng Facebook. VD 0912345678.'
 };
 
 function setupSheets() {

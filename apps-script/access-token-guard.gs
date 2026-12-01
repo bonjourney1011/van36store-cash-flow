@@ -10,7 +10,7 @@ var UNAUTHORIZED_MESSAGE = 'Link không đúng hoặc đã được đổi. Xin 
 
 function checkAccessToken_(token) {
   var expected = PropertiesService.getScriptProperties().getProperty(TOKEN_PROPERTY);
-  if (!expected) return { ok: false, error: 'Chưa tạo link: mở Sheet → menu Dòng tiền → Tạo link mới.' };
+  if (!expected) return { ok: false, error: 'Chưa có link riêng. Nhờ người quản trị gửi link mới.' };
   if (typeof token === 'string' && token === expected) return { ok: true };
   var cache = CacheService.getScriptCache();
   var badCount = Number(cache.get('bad_token_count') || 0);

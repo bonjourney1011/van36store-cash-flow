@@ -105,6 +105,7 @@ function planReturn(data, ctx) {
     plan.ledgerRows.push(ledgerRow(ctx, date, LEDGER.shipFee, -fee, machine.ma_may, machine.doi_tac, 'Phí hoàn trả ngay. ' + cleanText(data.ghi_chu, 120)));
   }
   if (refundDeposit) plan.ledgerRows.push(ledgerRow(ctx, date, LEDGER.deposit, -deposit, machine.ma_may, machine.doi_tac, 'Trả lại cọc'));
+  plan.rowOps = listingHideOps(ctx, machine.ma_may);
   return { plan: plan, message: machineLabel(machine) + ' đã về kho. Vốn máy giờ là ' + formatShortVnd(toNumberOrZero(machine.gia_mua) + changes.chi_phi_them) + '.' };
 }
 
@@ -119,7 +120,9 @@ function planReprice(data, ctx) {
     gia_ky_vong: expected, gia_san: floor,
     so_lan_ha_gia: toNumberOrZero(machine.so_lan_ha_gia) + (lowered ? 1 : 0)
   } });
-  return { plan: plan, message: 'Đã đổi giá ' + machineLabel(machine) + ' → ' + formatShortVnd(expected) + '.' };
+  plan.rowOps = listingRepriceOps(ctx, machine, expected, floor, data.gia_niem_yet);
+  var web = plan.rowOps.length ? ' Giá trên web: ' + formatShortVnd(plan.rowOps[0].values.gia_niem_yet) + '.' : '';
+  return { plan: plan, message: 'Đã đổi giá ' + machineLabel(machine) + ' → ' + formatShortVnd(expected) + '.' + web };
 }
 
 function planWarranty(data, ctx) {
